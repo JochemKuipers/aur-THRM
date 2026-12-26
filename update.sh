@@ -69,7 +69,7 @@ text = re.sub(
 text = re.sub(
     r"(?:^# This PKGBUILD.*\n(?:^# .*\n)*)?^source=\([^)]*\)\nsha256sums=\([^)]*\)\n",
     f"""source=(
-  "https://github.com/{upstream}/releases/download/v${{pkgver}}/THRM-linux-amd64-portable.tar.gz"
+  "THRM-linux-amd64-portable-${{pkgver}}.tar.gz::https://github.com/{upstream}/releases/download/v${{pkgver}}/THRM-linux-amd64-portable.tar.gz"
   "thrm.desktop::https://raw.githubusercontent.com/{upstream}/v${{pkgver}}/packaging/linux/thrm.desktop"
   "LICENSE::https://raw.githubusercontent.com/{upstream}/v${{pkgver}}/LICENSE"
 )
@@ -91,6 +91,30 @@ prepare() {{
     count=1,
     flags=re.M,
 )
+
+text = re.sub(
+    r'^([ \t]*install -Dm755 "\$\{srcdir\}/)thrm-rapl-helper(" "\$\{pkgdir\}/usr/bin/thrm-rapl-helper")',
+    r"\1THRM-linux-amd64/thrm-rapl-helper\2",
+    text,
+    count=1,
+    flags=re.M,
+)
+
+current = Path("PKGBUILD")
+if current.exists():
+    old_text = current.read_text()
+    old_ver = re.search(r"^pkgver=(.+)$", old_text, re.M)
+    old_rel = re.search(r"^pkgrel=(\d+)$", old_text, re.M)
+    new_rel = re.search(r"^pkgrel=(\d+)$", text, re.M)
+    if old_ver and old_ver.group(1) == ver and old_rel and new_rel:
+        if int(old_rel.group(1)) > int(new_rel.group(1)):
+            text = re.sub(
+                r"^pkgrel=\d+$",
+                f"pkgrel={old_rel.group(1)}",
+                text,
+                count=1,
+                flags=re.M,
+            )
 
 Path("PKGBUILD").write_text(text)
 PY
